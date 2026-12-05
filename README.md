@@ -82,7 +82,7 @@ For the skill, link or copy [`plugins/line-mcp-server/skills/line-mcp/`](plugins
 | `react`             | Reacts to a message.                                                                         |
 | `unsend`            | Unsends one of your messages for everyone.                                                   |
 
-Reads never mark anything as read. Every send, reaction and unsend needs an `idempotency_key`: a retry with the same key and arguments never acts twice. A result with state `unknown` means LINE may have acted: check the chat before you retry with a new key. Any local process can call these tools: see [SECURITY.md](SECURITY.md).
+Reads never mark anything as read. Every send, reaction and unsend needs an `idempotency_key`: a retry with the same key and arguments never acts twice. A result with state `unknown` means LINE may have acted: check the chat before you retry with a new key. Any local process can call these tools: see [SECURITY.md](.github/SECURITY.md).
 
 ## CLI
 
@@ -191,7 +191,7 @@ bun install
 bun run verify
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [architecture](docs/architecture.md). The agent eval of the tools lives in [evals/](https://github.com/stickerdaniel/line-mcp-server/blob/main/evals/README.md).
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [architecture](docs/architecture.md). The agent eval of the tools lives in [evals/](https://github.com/stickerdaniel/line-mcp-server/blob/main/evals/README.md).
 
 ## License
 

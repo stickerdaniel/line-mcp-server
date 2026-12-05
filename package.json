@@ -72,5 +72,11 @@
 		"@prefecthq/fastmcp-ts": "1.7.3",
 		"qrcode-terminal": "0.12.0",
 		"zod": "4.6.6"
+	},
+	"prettier": {
+		"useTabs": true,
+		"singleQuote": true,
+		"trailingComma": "none",
+		"printWidth": 100
 	}
 }

@@ -7,7 +7,7 @@ body:
       value: |
         This tracker is public. Never paste QR codes, login PINs, tokens, keys, archives, chat transcripts, message text, MIDs or screenshots of chats. Replace them with made-up values.
 
-        If someone outside your machine can reach the tools or your data, use private vulnerability reporting instead (see SECURITY.md).
+        If someone outside your machine can reach the tools or your data, use private vulnerability reporting instead (see .github/SECURITY.md).
   - type: input
     id: version
     attributes:

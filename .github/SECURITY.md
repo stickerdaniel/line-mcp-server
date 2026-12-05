@@ -10,7 +10,7 @@ The listener binds `127.0.0.1` only. It refuses any request with an `Origin` hea
 
 ## Reporting a vulnerability
 
-Use [GitHub private vulnerability reporting](../../security/advisories/new) for this repository. Do not open a public issue for exploitable problems.
+Use [GitHub private vulnerability reporting](https://github.com/stickerdaniel/line-mcp-server/security/advisories/new) for this repository. Do not open a public issue for exploitable problems.
 
 You can expect an initial response within 7 days. Please include the commit you run, your OS version (on Linux, also the distribution and systemd version), your Node version, and the steps that reproduce it.
 
