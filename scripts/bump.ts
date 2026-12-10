@@ -38,11 +38,12 @@ function bump(target = ''): string {
 	const fold = spawnSync(
 		'uvx',
 		['--from', 'towncrier==26.9.0', 'towncrier', 'build', '--version', next, '--yes'],
-		{ cwd: root, stdio: 'inherit' }
+		{ cwd: root, encoding: 'utf-8' }
 	);
+	if (fold.error) throw new Error(`uvx is missing (${fold.error.message}); install uv`);
 	if (fold.status !== 0) {
 		throw new Error(
-			`towncrier could not fold changelog.d for ${next}; install uv and run the bump again`
+			`towncrier could not fold changelog.d for ${next}:\n${fold.stdout}${fold.stderr}`
 		);
 	}
 	for (const { file, text } of manifests) {

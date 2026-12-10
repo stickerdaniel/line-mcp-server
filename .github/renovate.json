@@ -13,9 +13,9 @@
 	},
 	"packageRules": [
 		{
-			"description": "Group safe non-major updates; LINEJS talks to an unofficial protocol, so updates of @evex-dev/linejs and @evex-dev/linejs-types stay separate",
+			"description": "Group safe non-major updates; LINEJS talks to an unofficial protocol, so updates of @evex-dev/linejs and @evex-dev/linejs-types stay separate; pr-guardrails keeps the group of its preset",
 			"matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-			"matchPackageNames": ["!/^@evex-dev\\/linejs/"],
+			"matchPackageNames": ["!/^@evex-dev\\/linejs/", "!stickerdaniel/pr-guardrails"],
 			"groupName": "all non-major dependencies",
 			"groupSlug": "all-minor-patch"
 		}
