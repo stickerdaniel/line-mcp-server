@@ -32,4 +32,6 @@ Node 24 runs the TypeScript sources directly (type stripping) in development and
 
 ## Releasing
 
-`bun run release:bump <major|minor|patch|x.y.z>` sets the version in `package.json` and both plugin manifests; a test keeps the three equal. The bump goes in its own PR, `chore(release): Release vX.Y.Z`. Merging it runs `.github/workflows/release.yml`, which publishes to npm, tags the merge commit and creates the GitHub Release. Merge no further bump until that run is green. "Re-run all jobs" finishes a failed run, since every step skips what is already done; a failure that needs a code change ships with the next bump.
+A `feat`, `fix` or breaking pull request adds `changelog.d/<PR number>.<type>.md` with one user-facing sentence of at most 90 characters; the Changelog check requires it.
+
+`bun run release:bump <major|minor|patch|x.y.z>` folds the fragments into `CHANGELOG.md` with towncrier (needs `uv`) and sets the version in `package.json` and both plugin manifests; a test keeps the three equal. The release stops when a fragment is left or the section is missing, and the GitHub Release takes its notes from the section. The bump goes in its own PR, `chore(release): Release vX.Y.Z`. Merging it runs `.github/workflows/release.yml`, which publishes to npm, tags the merge commit and creates the GitHub Release. Merge no further bump until that run is green. "Re-run all jobs" finishes a failed run, since every step skips what is already done; a failure that needs a code change ships with the next bump.
