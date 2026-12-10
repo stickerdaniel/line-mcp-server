@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
@@ -18,10 +18,20 @@ it('package.json and both plugin manifests carry the same version', () => {
 	expect(versions).toEqual(manifests.map(() => versions[0]));
 });
 
-/** A copy of the scripts and the three manifests at `from`; returns their texts by path. */
+const fragment = 'changelog.d/7.fix.md';
+const changelog = '# Changelog\n\n<!-- towncrier release notes start -->\n';
+
+/**
+ * A copy of the scripts, the towncrier config and the three manifests at `from`,
+ * with an empty changelog and one pending fragment; returns the manifest texts by path.
+ */
 function checkout(from: string): { dir: string; texts: Map<string, string> } {
 	const dir = tempRoot();
 	cpSync(join(repo, 'scripts'), join(dir, 'scripts'), { recursive: true });
+	cpSync(join(repo, 'towncrier.toml'), join(dir, 'towncrier.toml'));
+	mkdirSync(join(dir, 'changelog.d'));
+	writeFileSync(join(dir, 'CHANGELOG.md'), changelog);
+	writeFileSync(join(dir, fragment), 'Search results keep their order.\n');
 	const texts = new Map<string, string>();
 	for (const file of manifests) {
 		const text = readFileSync(join(repo, file), 'utf-8').replace(
@@ -44,10 +54,16 @@ describe('bump.ts', () => {
 		['minor', '1.10.0'],
 		['major', '2.0.0'],
 		['1.10.0', '1.10.0']
-	])('%s raises 1.9.3 to %s in every manifest and changes nothing else', async (target, next) => {
+	])('%s raises 1.9.3 to %s in every manifest and folds the fragment', async (target, next) => {
 		const { dir, texts } = checkout('1.9.3');
 		const { stdout } = await bump(dir, target);
 		expect(stdout).toBe(`1.9.3 -> ${next}\n`);
+		expect(existsSync(join(dir, fragment))).toBe(false);
+		expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf-8')).toMatch(
+			new RegExp(
+				`## ${next.replaceAll('.', '\\.')} \\(\\d{4}-\\d{2}-\\d{2}\\)\\n\\n### Bug Fixes\\n\\n- Search results keep their order\\. \\(\\[#7\\]`
+			)
+		);
 		for (const [file, before] of texts) {
 			expect(readFileSync(join(dir, file), 'utf-8')).toBe(
 				before.replace('"version": "1.9.3"', `"version": "${next}"`)
@@ -63,6 +79,8 @@ describe('bump.ts', () => {
 			for (const [file, before] of texts) {
 				expect(readFileSync(join(dir, file), 'utf-8')).toBe(before);
 			}
+			expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf-8')).toBe(changelog);
+			expect(existsSync(join(dir, fragment))).toBe(true);
 		}
 	);
 });

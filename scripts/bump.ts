@@ -1,7 +1,9 @@
 // Sets the next release version in package.json and both plugin manifests,
-// which test/versions.test.ts keeps equal. Merging the change to main
-// publishes it (.github/workflows/release.yml).
+// which test/versions.test.ts keeps equal, and folds changelog.d into
+// CHANGELOG.md with towncrier. Merging the change to main publishes it
+// (.github/workflows/release.yml).
 // Usage: node scripts/bump.ts <major|minor|patch|x.y.z>
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compareVersions, parseVersion } from './release-plan.ts';
@@ -32,6 +34,17 @@ function bump(target = ''): string {
 	}
 	for (const { file, text } of manifests) {
 		if (!field.test(text)) throw new Error(`${file} has no top-level "version"`);
+	}
+	const fold = spawnSync(
+		'uvx',
+		['--from', 'towncrier==26.9.0', 'towncrier', 'build', '--version', next, '--yes'],
+		{ cwd: root, encoding: 'utf-8' }
+	);
+	if (fold.error) throw new Error(`uvx is missing (${fold.error.message}); install uv`);
+	if (fold.status !== 0) {
+		throw new Error(
+			`towncrier could not fold changelog.d for ${next}:\n${fold.stdout}${fold.stderr}`
+		);
 	}
 	for (const { file, text } of manifests) {
 		writeFileSync(file, text.replace(field, `\t"version": "${next}"`));

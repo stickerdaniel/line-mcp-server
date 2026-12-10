@@ -24,6 +24,7 @@ jobs:
     outputs:
       release: ${{ steps.plan.outputs.release }}
       version: ${{ steps.plan.outputs.version }}
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,6 +47,29 @@ jobs:
           current=$(jq -r .version package.json)
           tag_sha=$(git ls-remote origin "refs/tags/v$current" "refs/tags/v$current^{}" | tail -n1 | cut -f1)
           node scripts/release-plan.ts detect "$previous" "$current" "$tag_sha" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+
+      # The bump folds every fragment into CHANGELOG.md. A leftover fragment,
+      # a missing section or an entry over 90 characters stops the release
+      # here, before anything is built or published.
+      - name: Check the release notes
+        if: steps.plan.outputs.release == 'true'
+        uses: stickerdaniel/pr-guardrails@4b915d99be86195c99cdd2938a2d6c4dfba84934 # v1.2.0
+        with:
+          check: release-notes
+          release-version: ${{ steps.plan.outputs.version }}
+          notes-file: ${{ runner.temp }}/notes.md
+
+      - name: Hand the notes to the release job
+        id: notes
+        if: steps.plan.outputs.release == 'true'
+        run: |
+          set -euo pipefail
+          delimiter="notes-$(openssl rand -hex 16)"
+          {
+            echo "notes<<$delimiter"
+            cat "$RUNNER_TEMP/notes.md"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
   # Builds without credentials. Every later job needs this one, so they all
   # skip with it.
@@ -71,6 +95,9 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -199,6 +226,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: v${{ needs.detect.outputs.version }}
       VERSION: ${{ needs.detect.outputs.version }}
+      NOTES: ${{ needs.detect.outputs.notes }}
     steps:
       - name: Tag the release commit
         run: |
@@ -211,7 +239,7 @@ jobs:
             exit 1
           fi
 
-      # --generate-notes lists the merged pull requests after these notes.
+      # The notes are the CHANGELOG.md section, followed by the install steps.
       - name: Create the GitHub Release
         run: |
           set -euo pipefail
@@ -219,7 +247,8 @@ jobs:
             echo "$TAG already has a release"
             exit 0
           fi
-          cat >"$RUNNER_TEMP/notes.md" <<EOF
+          printf '%s\n\n' "$NOTES" >"$RUNNER_TEMP/notes.md"
+          cat >>"$RUNNER_TEMP/notes.md" <<EOF
           ## Install
 
           \`\`\`bash
@@ -230,4 +259,4 @@ jobs:
 
           An update needs only \`npm i -g line-mcp-server@$VERSION\` and \`line-mcp install\`, which restarts the daemon. Update the plugins with \`codex plugin marketplace upgrade line-mcp-server\` or \`claude plugin update line-mcp-server@line-mcp-server\`.
           EOF
-          gh release create "$TAG" --verify-tag --generate-notes --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --notes-file "$RUNNER_TEMP/notes.md"

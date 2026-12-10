@@ -4,3 +4,5 @@ scratch/
 CLAUDE.md
 # Windows Script Host JScript: a call on the left of `=` sets a COM property there.
 service/line-mcp.js
+# towncrier writes this file at the version bump.
+CHANGELOG.md
