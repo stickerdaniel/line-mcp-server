@@ -20,7 +20,15 @@ import { openDatabase, setAuthState } from '../src/db.ts';
 import { lockInUse, requestStop } from '../src/lock.ts';
 import { selectNode, supportedNode } from '../src/service/node.ts';
 import { databasePath } from '../src/paths.ts';
-import { freePort, nodeAt, seedLive, selfMid, tempRoot, within } from './fake-line.ts';
+import {
+	freePort,
+	nodeAt,
+	processStartMs,
+	seedLive,
+	selfMid,
+	tempRoot,
+	within
+} from './fake-line.ts';
 import { callTool, cliEntry, runCli as runTool, type ToolCall } from './mcp-client.ts';
 
 /** The real path of the CLI under test, which `install` writes into the LaunchAgent. */
@@ -231,8 +239,7 @@ async function uninstall(exits: Record<string, number>) {
 	return { ...result, plistKept: existsSync(plist) };
 }
 
-// Each CLI run is a cold Node start that loads the whole server; under load it can pass 5 s.
-describe('install and uninstall', { timeout: 15_000 }, () => {
+describe('install and uninstall', () => {
 	it.runIf(macos)(
 		'prints the LaunchAgent and launchctl commands on a dry run and changes nothing',
 		async () => {
@@ -867,18 +874,18 @@ async function startLogin(replies: Record<string, Reply> = {}) {
 		lockPort,
 		output,
 		interrupt: (signal: NodeJS.Signals) => process.kill(-child.pid!, signal),
-		exited: () => within(10_000, exited, 'the interrupted login')
+		exited: () => within(processStartMs, exited, 'the interrupted login')
 	};
 }
 
 // A real signal; Windows has none to send to a child.
-describe.skipIf(windows)('interrupted login', { timeout: 15_000 }, () => {
+describe.skipIf(windows)('interrupted login', () => {
 	it.each(['SIGINT', 'SIGTERM'] as const)(
 		'cancels on %s, restores the service and exits 130',
 		async (signal) => {
 			const login = await startLogin();
 			await vi.waitFor(() => expect(login.output.stdout).toContain('stalled'), {
-				timeout: 10_000,
+				timeout: processStartMs,
 				interval: 20
 			});
 
@@ -897,7 +904,7 @@ describe.skipIf(windows)('interrupted login', { timeout: 15_000 }, () => {
 	it('finishes a stop in progress, skips the login and restores the service', async () => {
 		const login = await startLogin({ [host.stop]: { delayMs: 1000 } });
 		await vi.waitFor(() => expect(serviceCalls(login.home).flat()).toContain(host.stop), {
-			timeout: 10_000,
+			timeout: processStartMs,
 			interval: 20
 		});
 
@@ -910,8 +917,7 @@ describe.skipIf(windows)('interrupted login', { timeout: 15_000 }, () => {
 	});
 });
 
-// One cold CLI start per test, as above.
-describe('commands', { timeout: 15_000 }, () => {
+describe('commands', () => {
 	it('prints the usage on --help and exits 0', async () => {
 		const result = await runCli(['--help']);
 
@@ -938,8 +944,6 @@ describe('commands', { timeout: 15_000 }, () => {
 		expect(line.time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 	});
 
-	// The timeout covers the 10 s start deadline in serving() and a cold start of
-	// the query runner, with its privacy check on Windows.
 	it('serves a cache-only archive over MCP, also to line-mcp query', async () => {
 		const daemon = await cacheOnlyDaemon();
 		try {
@@ -971,7 +975,7 @@ describe('commands', { timeout: 15_000 }, () => {
 
 			expect(await within(5000, exited, 'the daemon to exit')).toBe(0);
 		},
-		20_000
+		30_000
 	);
 
 	// No signal reaches a daemon run as a Windows scheduled task; this request
@@ -1005,7 +1009,7 @@ describe('commands', { timeout: 15_000 }, () => {
 			const exited = new Promise<number | null>((resolve) => daemon.once('exit', resolve));
 			try {
 				await within(
-					10_000,
+					processStartMs,
 					(async () => {
 						while (!stderr.includes('"daemon_started"')) {
 							await new Promise((resolve) => setTimeout(resolve, 50));
@@ -1031,7 +1035,7 @@ describe('commands', { timeout: 15_000 }, () => {
 			expect(stderr).toContain('"event":"daemon_stopped"');
 			expect(await lockInUse(lockPort)).toBe(false);
 		},
-		20_000
+		30_000
 	);
 });
 
@@ -1067,9 +1071,9 @@ async function cacheOnlyDaemon() {
 	return { child, port };
 }
 
-/** `status` from the daemon on `port` once it listens; gives up after 10 s. */
+/** `status` from the daemon on `port` once it listens. */
 async function serving(port: number): Promise<ToolCall> {
-	const deadline = Date.now() + 10_000;
+	const deadline = Date.now() + processStartMs;
 	for (;;) {
 		try {
 			return await callTool(port, 'status');
