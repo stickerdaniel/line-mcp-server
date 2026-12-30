@@ -1,0 +1,34 @@
+name: Release PR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Replaces the computed version
+      dry-run:
+        type: boolean
+  pull_request:
+    paths:
+      - .github/workflows/release-pr.yml
+      - scripts/bump.ts
+      - scripts/release-plan.ts
+
+permissions:
+  contents: read
+
+jobs:
+  release-pr:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: stickerdaniel/release-captain/.github/workflows/release-pr.yml@d4332e6d5fb7ca3fa7e703ac4e4f4ad5a33d007d # v1.1.0
+    with:
+      version: ${{ inputs.version }}
+      dry-run: ${{ github.event_name == 'pull_request' || inputs.dry-run == true }}
+      release-files: |
+        package.json
+        plugins/line-mcp-server/.codex-plugin/plugin.json
+        plugins/line-mcp-server/.claude-plugin/plugin.json
+      prepare: node scripts/bump.ts "$VERSION"

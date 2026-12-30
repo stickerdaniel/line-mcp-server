@@ -1,21 +1,19 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": [
-		"config:best-practices",
-		"github>stickerdaniel/pr-guardrails#e18297c227d30246a2fde18526802ec7626f55d9"
-	],
-	"description": "pr-guardrails v1.3.0",
+	"extends": ["config:best-practices"],
 	"schedule": ["before 6am on Monday"],
+	"updateNotScheduled": false,
 	"vulnerabilityAlerts": {
 		"enabled": true,
 		"labels": ["security"],
-		"schedule": ["at any time"]
+		"schedule": ["at any time"],
+		"updateNotScheduled": true
 	},
 	"packageRules": [
 		{
-			"description": "Group safe non-major updates; LINEJS talks to an unofficial protocol, so updates of @evex-dev/linejs and @evex-dev/linejs-types stay separate; pr-guardrails keeps the group of its preset",
+			"description": "Group safe non-major updates; LINEJS talks to an unofficial protocol, so updates of @evex-dev/linejs and @evex-dev/linejs-types stay separate; release-captain runs with write permissions and stays separate",
 			"matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-			"matchPackageNames": ["!/^@evex-dev\\/linejs/", "!stickerdaniel/pr-guardrails"],
+			"matchPackageNames": ["!/^@evex-dev\\/linejs/", "!stickerdaniel/release-captain"],
 			"groupName": "all non-major dependencies",
 			"groupSlug": "all-minor-patch"
 		}

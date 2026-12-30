@@ -19,31 +19,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check the changelog fragment
-        uses: stickerdaniel/pr-guardrails@e18297c227d30246a2fde18526802ec7626f55d9 # v1.3.0
+        uses: stickerdaniel/release-captain@d4332e6d5fb7ca3fa7e703ac4e4f4ad5a33d007d # v1.1.0
         with:
           check: fragment
-
-  # Folds a throwaway fragment into the checked-out changelog and runs the
-  # release gate on it, so a broken towncrier setup fails here, not at release.
-  release-notes:
-    name: release-notes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-
-      - name: Fold a test fragment
-        run: |
-          printf '%s\n' 'A throwaway entry proves that the release notes of this branch pass the gate.' > changelog.d/0.fix.md
-          uvx --from towncrier==26.9.0 towncrier build --version 0.0.0 --yes
-
-      - name: Check the folded release notes
-        uses: stickerdaniel/pr-guardrails@e18297c227d30246a2fde18526802ec7626f55d9 # v1.3.0
-        with:
-          check: release-notes
-          release-version: 0.0.0
-          notes-file: ${{ runner.temp }}/notes.md
