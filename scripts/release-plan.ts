@@ -16,7 +16,7 @@ import { delimiter, join } from 'node:path';
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 /** Parses a stable `x.y.z`; prereleases and build metadata are refused. */
-export function parseVersion(version: string): [number, number, number] {
+function parseVersion(version: string): [number, number, number] {
 	const match = stable.exec(version);
 	if (!match) throw new Error(`${version || '(empty)'} is not a stable x.y.z version`);
 	return [Number(match[1]), Number(match[2]), Number(match[3])];

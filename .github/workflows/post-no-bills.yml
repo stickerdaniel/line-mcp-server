@@ -19,6 +19,7 @@ jobs:
         uses: stickerdaniel/post-no-bills@308298394473ed80000cc5082ae93a1c5bc8563e # v4.1.0
         with:
           model-attribution: host
+          additional-attribution-exemptions: github-actions[bot]
           # Traditional Chinese fixtures are intentional non-Latin text.
           unicode-exclude-paths: |
             test/fixtures/

@@ -40,13 +40,7 @@ A change to session, sync or tool code may need a check against a real account. 
 
 ## Releasing
 
-Maintainers release from `main`:
-
-```bash
-bun run release:bump minor   # or major, patch, x.y.z
-```
-
-This sets the version in `package.json` and both plugin manifests. Open it as `chore(release): Release vX.Y.Z` and merge it. The Release workflow then verifies and packs the commit, tests the package on Linux, macOS and Windows, publishes it to npm, tags the commit and creates the GitHub Release with generated notes. Wait for that run to go green before merging another bump. "Re-run all jobs" finishes a failed run, since every step skips what is already done; a failure that needs a code change ships with the next bump.
+The Release PR workflow keeps one pull request `chore(release): Release vX.Y.Z` open with the next version and the changelog of everything on `main`. Run the workflow with a version to release another one. The checks of the pull request start after a maintainer closes and reopens it. Merge it to release. The Release workflow then verifies and packs the commit, tests the package on Linux, macOS and Windows, publishes it to npm, tags the commit and creates the GitHub Release with generated notes. Wait for that run to go green before merging another release. "Re-run all jobs" finishes a failed run, since every step skips what is already done; a failure that needs a code change ships with the next release.
 
 npm trusts `release.yml` in the GitHub environment `npm` as a trusted publisher, so the repository holds no npm token.
 

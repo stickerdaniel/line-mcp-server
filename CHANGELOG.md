@@ -2,8 +2,6 @@
 
 Entries start with 0.5.0. Earlier releases list their changes on the [releases page](https://github.com/stickerdaniel/line-mcp-server/releases).
 
-<!-- towncrier release notes start -->
-
 ## 0.5.0 (2026-12-11)
 
 ### Breaking Changes
