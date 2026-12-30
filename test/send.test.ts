@@ -22,6 +22,7 @@ import {
 	type Handler,
 	keyPair,
 	otherMid,
+	processStartMs,
 	seedLive,
 	selfMid,
 	storedKey,
@@ -1123,20 +1124,18 @@ function crashFixture(root: string, lockPort: number, mode: 'before' | 'after') 
 		partial = parts.pop()!;
 		lines.push(...parts);
 	});
-	// 10 s like serving() in cli.test.ts: the first line waits for a cold start of the server.
 	const line = async (pattern: RegExp) => {
 		await until(
 			() => lines.some((entry) => pattern.test(entry)),
 			`fixture line ${pattern}`,
-			10_000
+			processStartMs
 		);
 		return lines.find((entry) => pattern.test(entry))!;
 	};
 	return { child, line };
 }
 
-// The timeout covers the fixture's 10 s start deadline plus the retry.
-describe('crash', { timeout: 15_000 }, () => {
+describe('crash', () => {
 	it.each([
 		['after', { state: 'unknown', replayed: true, cause: { code: 'interrupted' } }, 0],
 		['before', { state: 'sent', replayed: false, message_id: '9900' }, 1]
@@ -1197,7 +1196,7 @@ describe('CLI', { timeout: 30_000 }, () => {
 		const send = sendToPeer(['--idempotency-key', 'cli-retry-0001', '--text', '從終端機送出']);
 
 		const first = startCli(served.server.port, send);
-		await within(10_000, reached, 'the first CLI call');
+		await within(processStartMs, reached, 'the first CLI call');
 		first.child.kill('SIGKILL');
 		await first.done;
 		release();

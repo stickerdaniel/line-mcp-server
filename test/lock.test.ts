@@ -11,6 +11,7 @@ import {
 	fakeUpstream,
 	freePort,
 	keyPair,
+	processStartMs,
 	qrLoginHandlers,
 	seedLive,
 	selfMid,
@@ -38,17 +39,14 @@ afterEach(() => {
 	for (const child of children.splice(0)) child.kill('SIGKILL');
 });
 
-/**
- * Starts a fixture and resolves once it prints `line` on stdout. A start takes
- * seconds under load, so a test that calls this needs a timeout above 10 s.
- */
+/** Starts a fixture and resolves once it prints `line` on stdout. */
 async function startChild(fixture: string, args: string[], line: string): Promise<ChildProcess> {
 	const path = fileURLToPath(new URL(`./fixtures/${fixture}`, import.meta.url));
 	const child = spawn(process.execPath, [path, ...args], { stdio: ['ignore', 'pipe', 'inherit'] });
 	children.push(child);
 	let output = '';
 	await within(
-		10_000,
+		processStartMs,
 		new Promise<void>((resolve, reject) => {
 			child.stdout!.on('data', (chunk: Buffer) => {
 				output += chunk.toString();
@@ -96,7 +94,7 @@ describe('ownership lock', () => {
 		await startChild('hold-lock.ts', [String(port)], 'locked');
 
 		await expect(acquireLock(port)).rejects.toMatchObject({ code: 'lock_held' });
-	}, 15_000);
+	});
 
 	it('fails startup closed when an unrelated process listens on the lock port', async () => {
 		const port = await freePort();
@@ -125,7 +123,7 @@ describe('ownership lock', () => {
 
 		const lock = await acquireLock(port);
 		await lock.release();
-	}, 15_000);
+	});
 
 	it('closes stray connections and releases without waiting for them', async () => {
 		const port = await freePort();
@@ -172,7 +170,7 @@ describe('ownership lock', () => {
 		expect(snapshot(root)).toEqual(before);
 		const lock = await acquireLock(port);
 		await lock.release();
-	}, 15_000);
+	});
 
 	it('frees the port right away when released while a client stays connected', async () => {
 		const port = await freePort();
@@ -281,7 +279,7 @@ describe('stop request', () => {
 			});
 			expect(await lockInUse(port)).toBe(true);
 		},
-		15_000
+		30_000
 	);
 
 	// A failure gets a deadline no round trip reaches, below the test's timeout, so

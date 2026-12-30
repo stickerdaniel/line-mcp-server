@@ -4,7 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { transaction } from '../src/db.ts';
 import { Pool } from '../src/sync/loop.ts';
 import { applyChanges, type MessageRow } from '../src/sync/normalize.ts';
-import { freePort, otherMid } from './fake-line.ts';
+import { freePort, otherMid, processStartMs } from './fake-line.ts';
 import { callTool, listTools, runCli, serve, type Served, startCli } from './mcp-client.ts';
 
 /** Messages from the peer with `texts`, one minute apart. */
@@ -228,7 +228,10 @@ describe('tool commands', { timeout: 30_000 }, () => {
 			const served = await serve({}, undefined, { pool });
 
 			const cli = startCli(served.server.port, ['get-profile']);
-			await vi.waitFor(() => expect(pool.waiting).toBe(1), { timeout: 10_000, interval: 10 });
+			await vi.waitFor(() => expect(pool.waiting).toBe(1), {
+				timeout: processStartMs,
+				interval: 10
+			});
 			cli.child.kill('SIGINT');
 			const run = await cli.done;
 

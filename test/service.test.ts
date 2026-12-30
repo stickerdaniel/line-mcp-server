@@ -8,7 +8,7 @@ import { LineMcpError } from '../src/errors.ts';
 import { type Service, serviceFor, withServiceStopped } from '../src/service/index.ts';
 import { versionedLayout } from '../src/service/node.ts';
 import { type ToolResult, type ToolRunner, toolRunner } from '../src/service/runner.ts';
-import { tempRoot, within } from './fake-line.ts';
+import { processStartMs, tempRoot, within } from './fake-line.ts';
 
 const runner = toolRunner({
 	LINE_MCP_SERVICE_RUNNER: fileURLToPath(new URL('fixtures/service-runner.ts', import.meta.url))
@@ -265,7 +265,7 @@ describe('tool runner', () => {
 	// A wrapper script on PATH may leave a child that holds the output open.
 	it(
 		'ends a timed-out call whose descendant still holds its output',
-		{ timeout: 10_000 },
+		{ timeout: 30_000 },
 		async () => {
 			const pidFile = join(tempRoot(), 'descendant');
 			// The runner's deadline runs on a fake clock, so it passes only once
@@ -284,7 +284,7 @@ describe('tool runner', () => {
 				} catch {}
 			});
 			const call = stopWith({ hang: true, descendant: pidFile });
-			const giveUp = Date.now() + 8000;
+			const giveUp = Date.now() + processStartMs;
 			while (!pid) {
 				if (Date.now() > giveUp) throw new Error('the fixture wrote no descendant PID');
 				await new Promise((resolve) => realTimeout(resolve, 20));

@@ -14,7 +14,15 @@ import { relations } from '../src/query/surface.ts';
 import type { LogEntry } from '../src/session.ts';
 import { applyChanges, type MessageRow } from '../src/sync/normalize.ts';
 import { renderTime } from '../src/time.ts';
-import { modePrivacy, otherMid, seedLive, selfMid, tempRoot, within } from './fake-line.ts';
+import {
+	modePrivacy,
+	otherMid,
+	processStartMs,
+	seedLive,
+	selfMid,
+	tempRoot,
+	within
+} from './fake-line.ts';
 import { callTool, listTools, serve, type ServeOptions } from './mcp-client.ts';
 
 // The `query` tool as an agent calls it over MCP, on an archive written
@@ -688,8 +696,8 @@ describe('query', () => {
 		let pid: number | undefined;
 		try {
 			await within(
-				10_000,
-				vi.waitFor(() => expect(output).toMatch(/runner \d+/), { timeout: 10_000 }),
+				processStartMs,
+				vi.waitFor(() => expect(output).toMatch(/runner \d+/), { timeout: processStartMs }),
 				'the runner to start'
 			);
 			pid = Number(/runner (\d+)/.exec(output)![1]);
@@ -702,7 +710,7 @@ describe('query', () => {
 			parent.kill('SIGKILL');
 			if (pid !== undefined && alive(pid)) process.kill(pid, 'SIGKILL');
 		}
-	}, 20_000);
+	});
 });
 
 describe('local_time', () => {

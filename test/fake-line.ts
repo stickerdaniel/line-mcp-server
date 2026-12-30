@@ -385,6 +385,8 @@ export function snapshot(root: string): unknown {
 	}
 }
 
+export const processStartMs = 20_000;
+
 export function within<T>(ms: number, promise: Promise<T>, what: string): Promise<T> {
 	let timer: NodeJS.Timeout;
 	return Promise.race([
